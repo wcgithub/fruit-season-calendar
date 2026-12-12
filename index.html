@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit season calendar</title>
+<meta name="claude:search" content="A month-by-month fruit season calendar for grocery shoppers, with a region picker for New Jersey, Southern California and Singapore. Each fruit has a small drawn icon and shows peak versus available months, where it comes from each month and its best source. The month header stays pinned while scrolling and the current and next month are highlighted. Like a produce availability chart or seasonal eating guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141014);--ink:light-dark(#1d1420,#f3ecef);--mute:light-dark(#6b5a66,#b8a8b2);
+--line:light-dark(#efe6eb,#2c2229);--band:light-dark(#5a1238,#3a0b25);--bandink:#fff3f8;
+--L:light-dark(#1e8a4c,#3fbf72);--U:light-dark(#e09615,#f2b33d);--I:light-dark(#6d5bd0,#9a8cff);
+--now:light-dark(#5a1238,#ff8fc0);--nowbg:light-dark(#fbe9f1,#33152a);--nxbg:light-dark(#fdf4f8,#221420);
+--name:clamp(132px,34vw,270px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,12px,env(safe-area-inset-left,0px));padding-right:max(4vw,12px,env(safe-area-inset-right,0px))}
+header{background:var(--band);color:var(--bandink);padding-block:clamp(18px,3.5vw,44px) clamp(16px,3vw,32px)}
+h1{font:700 clamp(34px,6vw,52px)/1.05 Fraunces,Georgia,serif;margin:0 0 12px}
+.reg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.1);margin:0 0 10px}
+.reg button{font:600 15px Inter,sans-serif;color:var(--bandink);background:none;border:0;border-radius:10px;padding:0 14px;min-height:42px;cursor:pointer}
+.reg button[aria-pressed=true]{background:var(--bandink);color:var(--band)}
+.sub{margin:0 0 16px;opacity:.85}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.strip .sc{display:flex;flex-wrap:wrap;gap:8px}
+.strip h2{font:600 14px/1.2 Inter,sans-serif;margin:0 6px 0 0;width:100%;opacity:.85}
+.strip button{display:inline-flex;align-items:center;gap:6px;font:500 14px/1.2 Inter,sans-serif;color:var(--bandink);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 12px 5px 6px;min-height:40px;cursor:pointer}
+.strip button svg{width:26px;height:26px;flex:none;background:rgba(255,255,255,.9);border-radius:50%;padding:2px}
+.strip button small{opacity:.75;font-size:13px}
+.strip button:hover{background:rgba(255,255,255,.22)}
+.strip .lo{background:rgba(63,191,114,.28);border-color:rgba(63,191,114,.6)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:14px 8px}
+#q{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;flex:1 1 180px;max-width:320px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:99px;padding:0 13px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--I);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding-block:4px 10px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:20px;height:14px;border-radius:3px}
+.cols,.row,.src{display:grid;grid-template-columns:var(--name) repeat(12,minmax(0,1fr))}
+.head{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink);padding-top:6px}
+.cols div{text-align:center;font:600 13px/1 Inter,sans-serif;padding:6px 0 8px;color:var(--mute)}
+.cols div span{display:inline-block;min-width:18px;padding:4px 1px;border-radius:6px}
+.cols .now span{background:var(--now);color:var(--bg)}
+.cols .nx span{box-shadow:inset 0 0 0 1.5px var(--now);color:var(--now)}
+.cols .lab{text-align:left;font-size:13px;color:var(--mute)}
+.l{display:none}
+.grp{font:700 20px/1.1 Fraunces,Georgia,serif;padding:22px 0 8px;border-bottom:1px solid var(--line)}
+.row{width:100%;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);padding:0;text-align:left;cursor:pointer}
+.row:hover .nm b{text-decoration:underline}
+.nm{padding:7px 6px 7px 0;display:flex;align-items:center;gap:7px}
+.nm svg{width:28px;height:28px;flex:none}
+.nm .tx{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.nm b{font-weight:600;font-size:15px}
+.nm b.q::after{content:" ≈";color:var(--mute);font-weight:400}
+.nm small{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small i{font-style:normal;color:var(--ink)}
+.c{display:flex;align-items:center;padding:0 1px}
+.c.now{background:var(--nowbg)}.c.nx{background:var(--nxbg)}
+.c i{display:block;width:100%;height:24px;border-radius:4px}
+.c i.L{background:color-mix(in srgb,var(--L) 32%,transparent)}.c i.L.p{background:var(--L)}
+.c i.U{background:color-mix(in srgb,var(--U) 34%,transparent)}.c i.U.p{background:var(--U)}
+.c i.I{background:color-mix(in srgb,var(--I) 32%,transparent)}.c i.I.p{background:var(--I)}
+.det{border-bottom:1px solid var(--line);padding:4px 0 14px;background:linear-gradient(var(--nxbg),var(--bg))}
+.src .nm{padding-left:35px;display:block;line-height:1.25}
+.src .nm b{font-size:14px;font-weight:500;display:block}
+.src .nm small{display:block}
+.src .c i{height:14px}
+.det p{margin:8px 0 0;font-size:14px;max-width:70ch}
+.empty{padding:30px 0;color:var(--mute)}
+footer{padding-block:28px 40px;font-size:13px;color:var(--mute)}
+footer p{margin:0 0 6px;max-width:75ch}
+@media(min-width:700px){.l{display:inline}.s{display:none}.cols div span{min-width:34px}.nm small .dot::before{content:" · "}}
+@media(max-width:699px){.nm small .dot{display:block;overflow:hidden;text-overflow:ellipsis}.strip .sc{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px;scrollbar-width:none}.strip .sc button{flex:none}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>What's in season</h1>
+  <div class="reg" id="reg" role="group" aria-label="Region"></div>
+  <p class="sub" id="sub">Grocery guide</p>
+  <div class="strip" id="peakNow"></div>
+  <div class="strip" id="peakNext"></div>
+ </div>
+</header>
+<main class="wrap">
+ <div class="tools">
+  <input id="q" type="search" placeholder="Find a fruit" aria-label="Find a fruit" autocomplete="off">
+  <div class="chips" id="chips"></div>
+ </div>
+ <div class="key" id="key"></div>
+ <div id="cal">
+  <div class="head"><div class="cols" id="cols"></div></div>
+  <div id="rows"></div>
+ </div>
+</main>
+<footer class="wrap">
+ <p>Each month shows the source you're most likely to find at its best in stores in your region: the closest growers first when they're in season, then the next ring out, then farther imports. Seasons shift a few weeks year to year with weather.</p>
+ <p>Compiled from general growing seasons and common trade routes, not from a single official chart. Fruits marked ≈ are rougher estimates, so check the sticker for the country of origin. Fruits rarely sold fresh in a region are left out of that region's list.</p>
+</footer>
+<script>
+{
+const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const US=new Set(['NJ','California','Florida','Georgia','Washington','Texas','Michigan','Wisconsin','Pacific NW','Alabama','New York']);
+const ASIA=new Set(['China','Japan','Korea','Malaysia','Thailand','Indonesia','Philippines','Vietnam','India','Pakistan','Taiwan','Australia']);
+const AMER=new Set(['Mexico','Guatemala','Costa Rica','Belize','Haiti','Honduras','Ecuador','Colombia']);
+const SEA=new Set(['Thailand','Indonesia','Philippines','Vietnam']);
+const R={
+ 'new-jersey':{n:'New Jersey',kind:r=>r==='NJ'?'L':US.has(r)?'U':'I',show:r=>!ASIA.has(r),key:['New Jersey','Other US','Imported']},
+ 'southern-california':{n:'Southern California',kind:r=>r==='California'?'L':US.has(r)?'U':'I',show:r=>r!=='NJ'&&!ASIA.has(r),key:['California','Other US','Imported']},
+ 'singapore':{n:'Singapore',kind:r=>r==='Malaysia'?'L':SEA.has(r)?'U':'I',show:r=>r!=='NJ'&&!AMER.has(r)&&(!US.has(r)||['California','Washington','Pacific NW'].includes(r)),key:['Malaysia','Southeast Asia','Farther away']}
+};
+const G=[['b','Berries'],['s','Stone fruits'],['t','Tree fruits'],['c','Citrus'],['p','Tropical'],['v','Grapes, kiwi & melons']];
+// [group, name, rough?, icon, [[source, months available, peak months]]]
+const F=[
+['b','Strawberry',0,['straw','#e2384d'],[['NJ','5-6','6'],['Korea','12-4','1-3'],['Japan','12-4','1-3'],['California','3-11','4-6'],['Florida','12-3','2-3'],['Mexico','11-4','1-3'],['Australia','6-11','8-10']]],
+['b','Blueberry',0,['blue','#4a5fb0','#2c3a78'],[['NJ','6-8','6-7'],['Georgia','5-6','5'],['California','4-7','5-6'],['Peru','9-12','10-11'],['Chile','12-3','1-2'],['Mexico','2-5','3-4']]],
+['b','Raspberry',0,['drupe','#e0405e'],[['NJ','6-10','7,9'],['California','4-11','6-8'],['Mexico','10-5','12-3'],['Australia','11-5','12-2']]],
+['b','Blackberry',0,['drupe','#3a2346'],[['NJ','7-9','7-8'],['California','5-8','6'],['Mexico','11-5','1-4']]],
+['b','Cranberry',0,['blue','#c2223b','#7d1426'],[['NJ','9-12','10-11'],['Wisconsin','9-12','10-11']]],
+['b','Gooseberry & currant',1,['blue','#9cc45a','#5e8a2a'],[['NJ','6-7','7']]],
+['s','Peach',0,['round','#f6a96b','#ef5a4a'],[['NJ','7-9','8'],['Japan','7-8','7-8'],['Georgia','5-8','6-7'],['California','5-9','7'],['Chile','12-3','1-2'],['Australia','11-3','12-2']]],
+['s','Nectarine',0,['round','#e9584a','#f3b13f'],[['NJ','7-9','8'],['California','5-9','7'],['Chile','12-3','1-2'],['Australia','11-3','12-2']]],
+['s','Plum',0,['round','#7a3a7e','#3e1846'],[['NJ','7-9','8'],['California','5-10','7-8'],['Chile','1-4','2-3'],['Australia','12-3','1-2'],['South Africa','11-3','12-2']]],
+['s','Pluot',1,['round','#b0456e','#7a3a7e'],[['California','6-9','7-8']]],
+['s','Apricot',0,['round','#f5a83a','#ef7d3a'],[['California','5-7','6'],['Washington','6-8','7'],['Chile','12-1','12'],['Australia','11-1','12']]],
+['s','Sweet cherry',0,['cherry','#b3122e'],[['Washington','6-8','7'],['California','5-6','5-6'],['Chile','11-1','12'],['Australia','11-1','12']]],
+['s','Sour cherry',1,['cherry','#e8463a'],[['NJ','6-7','6'],['Michigan','7','7']]],
+['s','Medjool date',1,['date','#7a4421'],[['California','9-3','10-11']]],
+['t','Apple',0,['round','#d93a3a','#f2c14e'],[['NJ','8-3','9-10'],['Washington','1-12','10-12'],['Japan','10-1','11-12'],['China','10-5','11-1'],['New Zealand','4-7','5-6']]],
+['t','Pear',0,['pear','#b9cf4a'],[['NJ','8-10','9'],['Pacific NW','8-5','9-12'],['Korea','9-2','10-12'],['China','8-4','9-11'],['Argentina','2-7','3-4']]],
+['t','Asian pear',1,['round','#d9b25a','#b88a34'],[['NJ','8-10','9'],['Korea','9-2','10-12'],['California','8-11','9'],['China','8-4','9-11']]],
+['t','Quince',1,['pear','#e8cf3f'],[['NJ','9-11','10'],['California','9-12','10']]],
+['t','Pawpaw',1,['mango','#9cc55a','#d9d36b'],[['NJ','9','9']]],
+['t','Fig',1,['fig','#6b3a6b'],[['California','6-10','8-9'],['NJ','8-9','8'],['Turkey','8-10','9'],['Peru','1-4','2-3']]],
+['t','Persimmon',0,['persim','#f08a24'],[['Korea','10-1','11'],['Japan','10-12','11'],['California','10-12','11']]],
+['t','Pomegranate',0,['pom','#c0283a'],[['California','9-1','10-11'],['India','1-12','9-2'],['Chile','3-6','4-5']]],
+['c','Navel orange',0,['citrus','#f58a1f','#ffb14a'],[['California','11-5','1-3'],['Florida','10-6','12-2'],['South Africa','6-10','7-9'],['Australia','6-10','7-9'],['Egypt','12-5','1-3']]],
+['c','Cara cara orange',1,['citrus','#f58a1f','#f47a6a'],[['California','12-4','1-3'],['South Africa','7-10','8']]],
+['c','Blood orange',0,['citrus','#e8641f','#a51c3a'],[['California','12-4','1-3'],['Italy','1-4','2-3']]],
+['c','Mandarin & clementine',0,['citrus','#f7941d','#ffbd54'],[['China','11-3','12-2'],['California','11-4','12-1'],['Spain','11-2','12'],['Morocco','11-2','12'],['Australia','5-9','6-8'],['Chile','5-10','6-8']]],
+['c','Satsuma',1,['citrus','#f7a21d','#ffc864'],[['Japan','10-1','11-12'],['California','11-1','12'],['Alabama','11-12','11']]],
+['c','Grapefruit',0,['citrus','#f6b85a','#f27a7a'],[['Texas','10-5','12-3'],['Florida','11-5','1-3'],['South Africa','4-9','6-8']]],
+['c','Pomelo',1,['citrus','#c9d96a','#f6c8b8'],[['Malaysia','1-12','9,1'],['China','9-2','9-10'],['California','11-3','12-2']]],
+['c','Lemon',0,['lemon','#f5d13a'],[['California','1-12','1-4'],['South Africa','4-9','5-7']]],
+['c','Meyer lemon',0,['lemon','#f7b733'],[['California','12-4','1-3']]],
+['c','Lime',0,['lemon','#6bb33a'],[['Mexico','1-12','5-9'],['Vietnam','1-12','']]],
+['c','Kumquat',1,['lemon','#f7921e'],[['China','11-2','1'],['Florida','12-4','1-3'],['California','12-4','1-3']]],
+['p','Banana',0,['banana','#f5d13a'],[['Ecuador','1-12',''],['Guatemala','1-12',''],['Malaysia','1-12',''],['Philippines','1-12','']]],
+['p','Plantain',0,['banana','#9cba3a'],[['Ecuador','1-12','']]],
+['p','Pineapple',0,['pine','#e9b23a','#9a6a18'],[['Costa Rica','1-12','3-6'],['Malaysia','1-12',''],['Philippines','1-12','3-6']]],
+['p','Mango',0,['mango','#f6b733','#ef5a3a'],[['Mexico','3-9','5-7'],['Haiti','4-7','5-6'],['Thailand','3-6','4-5'],['Philippines','3-6','4-5'],['India','4-6','5'],['Pakistan','6-8','7'],['Australia','10-2','11-12'],['Peru','11-3','12-2'],['Ecuador','10-1','11-12'],['Brazil','9-11','10']]],
+['p','Avocado',0,['avo','#3d6b2a','#c9dc7a'],[['Mexico','1-12','11-3'],['California','4-9','5-8'],['Peru','4-9','6-7'],['Australia','1-12',''],['New Zealand','9-3','11-1']]],
+['p','Papaya',1,['mango','#f5a03a','#7fb04a'],[['Malaysia','1-12',''],['Mexico','1-12','3-6'],['Belize','1-12','']]],
+['p','Coconut',0,['coco','#7a5230'],[['Thailand','1-12','']]],
+['p','Durian',1,['spiky','#9aa83a'],[['Malaysia','6-8,11-1','7'],['Thailand','4-6','5']]],
+['p','Rambutan',1,['spiky','#d6293a'],[['Malaysia','6-8,11-1','7,12'],['Thailand','5-9','6-7'],['Guatemala','6-10','7-9']]],
+['p','Mangosteen',1,['mangos','#4a1f3e'],[['Malaysia','6-8,11-1','7,12'],['Thailand','5-9','6-7']]],
+['p','Lychee',1,['spiky','#d9475e'],[['Thailand','4-6','5'],['China','5-7','6'],['Florida','6-7','6'],['Mexico','5-7','6']]],
+['p','Longan',1,['grape','#c9a46a'],[['Thailand','7-9','8'],['Florida','7-8','7']]],
+['p','Passion fruit',1,['kiwi','#f2c230','#5c2a5e'],[['Vietnam','1-12',''],['Ecuador','1-12',''],['Florida','7-12','8-9']]],
+['p','Dragon fruit',1,['kiwi','#f7f3f0','#e2357a'],[['Vietnam','1-12','5-8'],['Malaysia','1-12','5-9'],['Florida','6-11','8-9'],['Ecuador','1-12','']]],
+['p','Guava',1,['kiwi','#f48aa0','#a8c84a'],[['Malaysia','1-12',''],['Mexico','1-12','9-12'],['Florida','7-10','8-9']]],
+['p','Starfruit',1,['star','#f2cf3a'],[['Malaysia','1-12',''],['Florida','8-3','10-12']]],
+['p','Cherimoya',1,['round','#9cc55a','#6f9a34'],[['California','11-5','1-4'],['Chile','8-11','9-10']]],
+['p','Jackfruit',1,['spiky','#a9b83a'],[['Malaysia','1-12',''],['Mexico','1-12','5-8']]],
+['p','Goldenberry',1,['blue','#f2a630','#c77d1c'],[['Colombia','1-12','']]],
+['v','Table grapes',0,['grape','#8cc63f'],[['California','5-12','8-10'],['Korea','8-11','9-10'],['Australia','1-5','2-3'],['Peru','11-2','12'],['Chile','12-4','1-3']]],
+['v','Concord grape',0,['grape','#4a2a6e'],[['NJ','9-10','9'],['New York','9-10','9']]],
+['v','Kiwi',0,['kiwi','#8dc63f','#7a5230'],[['California','10-5','11-2'],['New Zealand','5-10','6-8'],['Chile','4-10','5-7'],['Italy','11-4','12-2']]],
+['v','Watermelon',0,['melon','#ef4b5a','#3d8a3a',1],[['NJ','7-9','8'],['Malaysia','1-12',''],['Georgia','6-8','6-7'],['Florida','4-7','5-6'],['Mexico','11-4','2-4']]],
+['v','Cantaloupe',0,['melon','#f6a05a','#c9b98a'],[['NJ','7-9','8'],['California','6-10','7-8'],['Malaysia','1-12',''],['Guatemala','12-4','1-3']]],
+['v','Honeydew',1,['melon','#c8e08a','#e3e6c4'],[['California','6-10','7-9'],['Malaysia','1-12',''],['Mexico','11-5','1-4']]]
+];
+
+// ---- icons (24×24 drawings) ----
+const LF='#3f8f3a',ST='#6b4423';
+const leaf=`<path d="M12.6 5.6c1.5-2.6 4.5-3.2 6.3-2.2-1 2.3-3.8 3.4-6.3 2.2z" fill="${LF}"/>`;
+const stem=`<path d="M12 7c0-2 .4-3.2 1.4-4.3" stroke="${ST}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+const hl=(x=9,y=10.5)=>`<ellipse cx="${x}" cy="${y}" rx="2.2" ry="1.3" fill="#fff" opacity=".4" transform="rotate(-35 ${x} ${y})"/>`;
+const PEAR='M12 4c-1.8 0-2.6 1.6-2.6 3.6 0 1.6-4.9 4-4.9 8.6a7.5 7.5 0 0 0 15 0c0-4.6-4.9-7-4.9-8.6C14.6 5.6 13.8 4 12 4z';
+const ring=(n,r,cx=12,cy=12)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return [cx+r*Math.cos(a),cy+r*Math.sin(a),a]});
+const D={
+ round:(a,b)=>`<circle cx="12" cy="13.6" r="8.2" fill="${a}"/><path d="M3.8 13.6a8.2 8.2 0 0 0 16.4 0z" fill="${b}" opacity=".45"/>${hl()}${stem}${leaf}`,
+ mangos:a=>`<circle cx="12" cy="14" r="8" fill="${a}"/><path d="M7.5 7.5 12 9.5l4.5-2-1.5 3.3H9z" fill="${LF}"/>${hl(9,12.5)}`,
+ pear:a=>`<path d="${PEAR}" fill="${a}"/>${hl(10,12)}<path d="M12 4.5V1.8" stroke="${ST}" stroke-width="1.5" stroke-linecap="round"/><path d="M12.3 3.6c1.3-2 3.6-2.5 5-1.7-.8 1.8-3 2.6-5 1.7z" fill="${LF}"/>`,
+ fig:a=>`<path d="M12 3.5c1.2 3 7.2 6.8 7.2 11.8a7.2 7.2 0 0 1-14.4 0c0-5 6-8.8 7.2-11.8z" fill="${a}"/>${hl(9.5,13)}<path d="M12 4V2" stroke="${LF}" stroke-width="1.6" stroke-linecap="round"/>`,
+ date:a=>`<ellipse cx="12" cy="12.5" rx="5.4" ry="9" fill="${a}"/><path d="M9.5 7c1-1.6 3.5-1.8 4.7-.4" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+ persim:a=>`<ellipse cx="12" cy="14.2" rx="9" ry="7.3" fill="${a}"/>${hl(8.5,12.5)}<path d="M6.5 8.5 12 10l5.5-1.5-2.3 3.2H8.8z" fill="${LF}"/><path d="M12 9.5V7" stroke="${ST}" stroke-width="1.5" stroke-linecap="round"/>`,
+ pom:a=>`<circle cx="12" cy="14" r="8.2" fill="${a}"/>${hl(8.8,11.6)}<path d="M9.6 6.8 10.3 3l1.7 2 1.7-2 .7 3.8z" fill="${a}" stroke="#7a1422" stroke-width=".8" stroke-linejoin="round"/>`,
+ straw:a=>`<path d="M12 21.5c-4.3-2.2-8.3-7.2-8.3-11.3 0-2.6 2.1-3.7 4.2-3.7h8.2c2.1 0 4.2 1.1 4.2 3.7 0 4.1-4 9.1-8.3 11.3z" fill="${a}"/>${[[8,10],[12,9.6],[16,10],[9.8,13.4],[14.2,13.4],[12,16.8],[7,13],[17,13]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx=".55" ry=".85" fill="#ffe08a"/>`).join('')}<path d="M5.5 7.2 8 4.5l2 1.4L12 3l2 2.9 2-1.4 2.5 2.7c-2 .9-4 .3-6.5.3s-4.5.6-6.5-.3z" fill="${LF}"/>`,
+ blue:(a,b)=>[[12,8.6],[8.1,15.4],[15.9,15.4]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.6" fill="${a}"/><circle cx="${x+1.2}" cy="${y-1.6}" r="1.15" fill="${b}"/><circle cx="${x-1.8}" cy="${y+.6}" r=".9" fill="#fff" opacity=".35"/>`).join(''),
+ drupe:a=>[[7.5,3],[10.6,4],[13.7,4],[16.8,3],[19.6,2]].flatMap(([y,n])=>Array.from({length:n},(_,j)=>`<circle cx="${12+(j-(n-1)/2)*3.4}" cy="${y}" r="1.95" fill="${a}" stroke="#000" stroke-opacity=".15" stroke-width=".6"/>`)).join('')+`<path d="M8.5 5.8 10.5 3.5 12 5l1.5-1.5 2 2.3c-1.2.6-2.4.3-3.5.3s-2.3.3-3.5-.3z" fill="${LF}"/>`,
+ cherry:a=>`<path d="M8 15.5C8.5 9.5 11.5 5 15.5 2.8M15.8 14.8c-.6-5-.6-8.6-.3-12" stroke="#4f7a2a" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="7.8" cy="17" r="4.6" fill="${a}"/><circle cx="16" cy="16.2" r="4.6" fill="${a}"/>${hl(6.3,15.6)}${hl(14.5,14.8)}<path d="M15.5 2.8c1.8-1.2 4-.8 5 .6-1.6 1.2-3.6 1-5-.6z" fill="${LF}"/>`,
+ citrus:(a,b)=>`<circle cx="12" cy="12" r="9.6" fill="${a}"/><circle cx="12" cy="12" r="8" fill="#fff4dc"/><circle cx="12" cy="12" r="7.1" fill="${b}"/>${ring(8,7.1).map(([x,y])=>`<path d="M12 12L${x.toFixed(2)} ${y.toFixed(2)}" stroke="#fff4dc" stroke-width="1"/>`).join('')}<circle cx="12" cy="12" r="1.1" fill="#fff4dc"/>`,
+ lemon:a=>`<path d="M3 12.5c0-4 4-6.8 9-6.8s9 2.8 9 6.8-4 6.8-9 6.8-9-2.8-9-6.8z" fill="${a}"/><circle cx="2.5" cy="12.5" r="1.3" fill="${a}"/><circle cx="21.5" cy="12.5" r="1.3" fill="${a}"/>${hl(8,10)}<path d="M12 5.7c1.2-2.4 4-3 5.8-2-1 2.1-3.4 3-5.8 2z" fill="${LF}"/>`,
+ banana:a=>`<path d="M4.6 5c.6 8.4 5.6 13.2 15.6 12.2-1.5 2.6-4.6 4-8.2 4C6.5 21.2 3 15.4 3 7z" fill="${a}"/><path d="M5.6 9c1.4 5.6 5 8.6 11 9.2" stroke="#000" stroke-opacity=".15" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M3.8 7 3.4 3.4" stroke="${ST}" stroke-width="2" stroke-linecap="round"/><circle cx="20.2" cy="17.2" r=".9" fill="${ST}"/>`,
+ pine:(a,b)=>`<ellipse cx="12" cy="15.6" rx="6.3" ry="6.9" fill="${a}"/>${[[9,12.4],[12,11.4],[15,12.4],[8.4,15.6],[12,15.2],[15.6,15.6],[9,18.8],[12,19.6],[15,18.8]].map(([x,y])=>`<path d="M${x-1.1} ${y-.8}l1.1 1.1 1.1-1.1" stroke="${b}" stroke-width=".9" fill="none" stroke-linecap="round"/>`).join('')}<path d="M12 9.2 8.2 2.6l3.8 3.2 3.8-3.2z M12 9.2 5.4 5.4l6.6 2.4 6.6-2.4z" fill="${LF}"/>`,
+ mango:(a,b)=>`<path d="M4.5 14.5c0-6 4.8-10.5 10-10.5 3.8 0 6 2.8 6 6.6 0 6-5 10.4-10.3 10.4-3.6 0-5.7-2.6-5.7-6.5z" fill="${a}"/><circle cx="15.6" cy="9" r="3.8" fill="${b}" opacity=".55"/>${hl(8.5,12)}<path d="M17 4.3l1.2-2" stroke="${ST}" stroke-width="1.4" stroke-linecap="round"/>`,
+ avo:(a,b)=>`<path d="${PEAR}" fill="${a}"/><path d="${PEAR}" fill="${b}" transform="translate(12 15) scale(.76) translate(-12 -15)"/><circle cx="12" cy="16.4" r="3.2" fill="#8a5a32"/><circle cx="11" cy="15.4" r=".9" fill="#fff" opacity=".35"/>`,
+ coco:a=>`<circle cx="12" cy="12.5" r="8.8" fill="${a}"/>${[[10,8.6],[14,8.6],[12,11.6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="#3a2414"/>`).join('')}<path d="M6 15c2 2.6 4.6 3.6 7.6 3.2" stroke="#fff" stroke-opacity=".25" stroke-width="1.1" fill="none" stroke-linecap="round"/>`,
+ kiwi:(a,b)=>`<circle cx="12" cy="12" r="9.6" fill="${b}"/><circle cx="12" cy="12" r="8" fill="${a}"/>${ring(12,4.6).map(([x,y,t])=>`<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx=".5" ry=".95" fill="#222" transform="rotate(${(t*180/Math.PI+90).toFixed(0)} ${x.toFixed(2)} ${y.toFixed(2)})"/>`).join('')}<circle cx="12" cy="12" r="2.2" fill="#fff" opacity=".5"/>`,
+ spiky:a=>`${ring(16,7.6,12,12.6).map(([x,y,t])=>`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${(12+10*Math.cos(t)).toFixed(2)} ${(12.6+10*Math.sin(t)).toFixed(2)}" stroke="${a}" stroke-width="2" stroke-linecap="round"/>`).join('')}<circle cx="12" cy="12.6" r="7.6" fill="${a}"/>${hl(9.2,10)}`,
+ star:a=>`<path d="${ring(10,0,12,12).map((_,i)=>{const t=-Math.PI/2+i*Math.PI/5,r=i%2?4.4:10;return (i?'L':'M')+(12+r*Math.cos(t)).toFixed(2)+' '+(12.5+r*Math.sin(t)).toFixed(2)}).join('')}z" fill="${a}" stroke="#b58f12" stroke-width=".8" stroke-linejoin="round"/>`,
+ grape:a=>`<path d="M12 5.5V2.5" stroke="${ST}" stroke-width="1.5" stroke-linecap="round"/><path d="M12.4 3.6c1.6-2 4.4-2.4 6-1.2-1.2 2-3.8 2.6-6 1.2z" fill="${LF}"/>${[[7.6,8.4],[12,8.4],[16.4,8.4],[9.8,12.4],[14.2,12.4],[12,16.4],[9.8,8.4],[12,20.2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.7" fill="${a}" stroke="#000" stroke-opacity=".18" stroke-width=".6"/>`).join('')}`,
+ melon:(a,b,s)=>`<path d="M2.4 8.5h19.2a9.6 9.6 0 0 1-19.2 0z" fill="${b}"/><path d="M4.2 8.5h15.6a7.8 7.8 0 0 1-15.6 0z" fill="${a}"/>${s?[[8.5,11],[12,13.4],[15.5,11],[10,15.4],[14,15.4]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx=".6" ry="1" fill="#222"/>`).join(''):`<path d="M8 11.5c2 2.4 6 2.4 8 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" fill="none" stroke-linecap="round"/>`}`
+};
+const icon=([s,a,b,x])=>`<svg viewBox="0 0 24 24" aria-hidden="true">${D[s](a,b,x)}</svg>`;
+
+// ---- helpers ----
+const rng=(a,b)=>{const o=[];for(let m=a;;m=m%12+1){o.push(m);if(m===b||o.length>12)break}return o};
+const pk=s=>s?s.split(',').flatMap(p=>{const[a,b]=p.split('-').map(Number);return b?rng(a,b):[a]}):[];
+const sh=m=>M[m-1].slice(0,3);
+const pspan=s=>s==='1-12'?'all year':s.split(',').map(p=>{const[a,b]=p.split('-').map(Number);return b?sh(a)+'–'+sh(b):M[a-1]}).join(' and ');
+const where=r=>r==='NJ'?'New Jersey':r;
+const today=new Date(),cur=today.getMonth()+1,nxt=cur%12+1;
+const cls=m=>m===cur?' now':m===nxt?' nx':'';
+const icons=Object.fromEntries(F.map(f=>[f[1],icon(f[3])]));
+
+let st={r:'new-jersey',g:'all',q:'',now:false,open:''};
+try{const o=JSON.parse(localStorage.getItem('fsc')||'{}');if(R[o.r])st.r=o.r;if(o.g)st.g=o.g;st.now=!!o.now}catch(e){}
+const h0=location.hash.slice(1);if(R[h0])st.r=h0;
+const save=()=>{try{localStorage.setItem('fsc',JSON.stringify({r:st.r,g:st.g,now:st.now}))}catch(e){}};
+
+let fr=[];
+const build=()=>{
+ const reg=R[st.r];
+ fr=F.map(([g,n,q,ic,src])=>{
+  const S=src.filter(s=>reg.show(s[0])).map(([r,av,p])=>({r,av,ps:p,k:reg.kind(r),m:new Set(pk(av)),p:new Set(pk(p))}));
+  if(!S.length)return null;
+  const at=m=>{let best=null,bs=-1;S.forEach((s,i)=>{if(!s.m.has(m))return;const sc=(s.k==='L'?3:s.k==='U'?1:0)+(s.p.has(m)?2:0)-i*.01;if(sc>bs){bs=sc;best=s}});return best};
+  const mo=M.map((_,i)=>at(i+1));
+  const top=['L','U','I'].map(k=>S.find(s=>s.k===k&&s.p.size)).find(Boolean)||S[0];
+  return {g,n,q,S,mo,top,id:'f-'+n.toLowerCase().replace(/[^a-z]+/g,'-')};
+ }).filter(Boolean);
+};
+
+const cells=f=>M.map((_,i)=>{const m=i+1,s=f.mo[i];return `<div class="c${cls(m)}">${s?`<i class="${s.k}${s.p.has(m)?' p':''}"></i>`:''}</div>`}).join('');
+const nowTxt=f=>{const s=f.mo[cur-1];if(s)return `Now <i>${where(s.r)}</i>`;for(let k=1;k<12;k++){const m=(cur-1+k)%12+1;if(f.mo[m-1])return `Back in ${sh(m)}`}return ''};
+const bestTxt=f=>{const pm=[...f.top.p].sort((a,b)=>((a-cur+12)%12)-((b-cur+12)%12));return `Best <i>${where(f.top.r)}</i>`+(pm.length&&pm.length<12?', '+sh(pk(f.top.ps)[0]):'')};
+const det=f=>{const K=R[st.r].key;return `<div class="det" id="${f.id}-d">${f.S.map(s=>`<div class="src"><div class="nm"><b>${where(s.r)}</b><small>${K['LUI'.indexOf(s.k)]}</small></div>${M.map((_,i)=>{const m=i+1;return `<div class="c${cls(m)}">${s.m.has(m)?`<i class="${s.k}${s.p.has(m)?' p':''}"></i>`:''}</div>`}).join('')}</div>`).join('')}
+<p>${f.S.map(s=>`<b style="color:var(--${s.k})">${where(s.r)}</b> ${pspan(s.av)}${s.ps?', peak '+pspan(s.ps):', steady supply'}`).join('. ')}.</p>
+<p>Best bet: <strong>${where(f.top.r)}</strong>${f.top.ps?' in '+pspan(f.top.ps):''}.${f.q?' Rougher estimate, so check the label for origin.':''}</p></div>`};
+
+const drawTop=()=>{
+ const reg=R[st.r];
+ document.getElementById('reg').innerHTML=Object.entries(R).map(([k,v])=>`<button data-r="${k}" aria-pressed="${k===st.r}">${v.n}</button>`).join('');
+ document.getElementById('sub').textContent=`${reg.n} grocery guide · ${M[cur-1]} ${today.getFullYear()}`;
+ const peakIn=m=>fr.filter(f=>f.mo[m-1]&&f.mo[m-1].p.has(m)).sort((a,b)=>'LUI'.indexOf(a.mo[m-1].k)-'LUI'.indexOf(b.mo[m-1].k));
+ const nowL=peakIn(cur),nextL=peakIn(nxt).filter(f=>!nowL.includes(f));
+ const chip=(f,m)=>`<button data-id="${f.id}" class="${f.mo[m-1].k==='L'?'lo':''}">${icons[f.n]}${f.n}<small>${where(f.mo[m-1].r)}</small></button>`;
+ document.getElementById('peakNow').innerHTML=`<h2>At peak now, in ${M[cur-1]}</h2><div class="sc">`+(nowL.map(f=>chip(f,cur)).join('')||'<span>Nothing at peak this month</span>')+'</div>';
+ document.getElementById('peakNext').innerHTML=nextL.length?`<h2>Coming into peak in ${M[nxt-1]}</h2><div class="sc">`+nextL.map(f=>chip(f,nxt)).join('')+'</div>':'';
+ const K=reg.key;
+ document.getElementById('key').innerHTML=`<span><i class="sw" style="background:var(--L)"></i>${K[0]}</span><span><i class="sw" style="background:var(--U)"></i>${K[1]}</span><span><i class="sw" style="background:var(--I)"></i>${K[2]}</span><span>Solid = peak, pale = available</span><span>≈ rougher estimate</span><span>Tap a fruit for every source</span>`;
+};
+const chipsList=[['all','All'],...G,['now','In season now']];
+const drawChips=()=>{document.getElementById('chips').innerHTML=chipsList.map(([k,l])=>`<button class="chip" data-g="${k}" aria-pressed="${k==='now'?st.now:st.g===k}">${l}</button>`).join('')};
+const draw=()=>{
+ const q=st.q.trim().toLowerCase();let h='';
+ G.forEach(([g,label])=>{
+  if(st.g!=='all'&&st.g!==g)return;
+  const list=fr.filter(f=>f.g===g&&(!q||f.n.toLowerCase().includes(q))&&(!st.now||f.mo[cur-1]));
+  if(!list.length)return;
+  h+=`<div class="grp">${label}</div>`+list.map(f=>`<div class="fruit" id="${f.id}"><button class="row" aria-expanded="${st.open===f.id}" aria-controls="${f.id}-d" data-id="${f.id}"><span class="nm">${icons[f.n]}<span class="tx"><b class="${f.q?'q':''}">${f.n}</b><small>${nowTxt(f)}<span class="dot">${bestTxt(f)}</span></small></span></span>${cells(f)}</button>${st.open===f.id?det(f):''}</div>`).join('');
+ });
+ document.getElementById('rows').innerHTML=h||'<p class="empty">No fruit matches. Try another name or category.</p>';
+};
+const setRegion=r=>{if(!R[r])return;st.r=r;st.open='';save();build();drawTop();draw();if(location.hash.slice(1)!==r){try{history.replaceState(null,'','#'+r)}catch(e){location.hash=r}}};
+
+document.getElementById('cols').innerHTML='<div class="lab">Fruit</div>'+M.map((n,i)=>`<div class="${cls(i+1).trim()}" title="${n}${i+1===cur?' (this month)':i+1===nxt?' (next month)':''}"><span><b class="s">${n[0]}</b><b class="l">${n.slice(0,3)}</b></span></div>`).join('');
+document.getElementById('reg').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)setRegion(b.dataset.r)});
+addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(R[r]&&r!==st.r)setRegion(r)});
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;if(g==='now')st.now=!st.now;else st.g=g;save();drawChips();draw()});
+document.getElementById('q').addEventListener('input',e=>{st.q=e.target.value;draw()});
+document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('.row');if(!b)return;st.open=st.open===b.dataset.id?'':b.dataset.id;draw();const el=document.getElementById(b.dataset.id);el&&el.querySelector('.row').focus({preventScroll:true})});
+document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;st.g='all';st.q='';st.now=false;document.getElementById('q').value='';st.open=b.dataset.id;drawChips();draw();const el=document.getElementById(b.dataset.id);if(el){const y=el.getBoundingClientRect().top+scrollY-document.querySelector('.head').offsetHeight-8;scrollTo({top:y})}});
+build();drawTop();drawChips();draw();
+}
+</script>
+</body>
+</html>
